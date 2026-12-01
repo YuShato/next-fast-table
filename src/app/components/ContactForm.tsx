@@ -57,7 +57,7 @@ const ContactForm: FC<ContactFormProps> = ({ onCloseCallback = () => { } }) => {
                     width: "fit-content",
                 }
             });
-            console.log("onSubmit in ContactForm file src/app/components/Contacts", error)
+            console.error("onSubmit in ContactForm file src/app/components/Contacts", error)
         }
     }
 
