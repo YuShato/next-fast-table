@@ -24,6 +24,22 @@ export function SocialList({ viewType = "light", mode = "default" }: { viewType?
                 </Button>
             </Tooltip>
 
+            <Tooltip content="Написать в Макс">
+                <Button
+                    href="https://max.ru/chat?phone=79264953117"
+                    as={Link}
+                    target="_blank"
+                    isIconOnly
+                    variant={viewType}
+                    size="sm"
+                    className={`${viewType === "light" ? "nav-header-social-btn" : "hover:opacity-80 hover:scale-110"} ${mode === "dark" ? "dark-social-btn" : ""}`}
+                >
+                    {viewType === "light" ?
+                        <Icon icon="ri:message-3-line" className={mode === "dark" ? "dark-social-icon " : ""} /> :
+                        <Icon icon="ri:message-3-line" height={34} width={34} />}
+                </Button>
+            </Tooltip>
+
             <Tooltip content="Написать в VK">
                 <Button
                     href="https://vk.com/id2433917"
