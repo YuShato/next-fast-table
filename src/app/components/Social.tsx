@@ -26,7 +26,8 @@ export function SocialList({ viewType = "light", mode = "default" }: { viewType?
 
             <Tooltip content="Написать в Макс">
                 <Button
-                    href="https://max.ru/chat?phone=79264953117"
+                    href="https://max.ru/u/f9LHodD0cOIy98oj24cc8dTreedKSdDBobPU4YB6_1IvAwBtB1_CrqfkRgY"
+                    // href="https://max.ru/chat?phone=79264953117"
                     as={Link}
                     target="_blank"
                     isIconOnly
