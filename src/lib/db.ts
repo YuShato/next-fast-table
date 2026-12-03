@@ -29,6 +29,7 @@ function createClient() {
 }
 
 const db = globalThis.prisma || createClient()
+export const getPrisma = () => db
 export default db
 
 if (process.env.NODE_ENV !== 'production') globalThis.prisma = db

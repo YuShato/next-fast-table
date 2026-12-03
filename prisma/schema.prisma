@@ -15,3 +15,11 @@ model Payment {
   userName   String?
   userLink   String?
 }
+
+model SeedState {
+  id     Int     @id @default(autoincrement())
+  key    String  @unique
+  loaded Int
+  total  Int
+  done   Boolean @default(false)
+}
