@@ -2,6 +2,7 @@
 
 import { NextFastTable, Fields } from "../../package/src/index";
 import { onCreate, onDelete, onFetch, onUpdate } from "@/actions/payment";
+import SeedNotification from "./components/SeedNotification";
 
 
 export default function DemoPageMyData() {
@@ -19,6 +20,7 @@ export default function DemoPageMyData() {
 
   return (
     <div className=" w-full">
+      <SeedNotification />
       <NextFastTable
         columns={columns}
         onFetch={onFetch}
