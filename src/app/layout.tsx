@@ -1,6 +1,7 @@
 import React from "react";
 import { Providers } from "./providers";
 import RootLayout from "../../package/src/RootLayout";
+import { Toaster } from "sonner";
 
 import { Metadata } from "next";
 import ChunkErrorBoundary from "./components/ChunkErrorBoundary";
@@ -30,6 +31,7 @@ export default function Layout({ children }) {
               <RootLayout>
                 {children}
               </RootLayout>
+              <Toaster position="top-right" richColors />
             </Providers>
           </ChunkErrorBoundary>
         </body>
