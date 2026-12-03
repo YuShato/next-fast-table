@@ -98,29 +98,24 @@ async function query(text, params) {
 }
 
 // ---------------------------------------------------------------------------
-// Чекпоинт
+// Чекпоинт в БД (вместо файла)
 // ---------------------------------------------------------------------------
-function readCheckpoint() {
-  try {
-    if (fsSync.existsSync(CHECKPOINT_PATH)) {
-      return JSON.parse(fsSync.readFileSync(CHECKPOINT_PATH, 'utf8'));
-    }
-  } catch {
-    /* ignore */
-  }
-  return null;
+async function updateDbCheckpoint(loaded, total) {
+  await query(
+    `INSERT INTO "SeedState" ("key","loaded","total","done")
+     VALUES ('progress', $1, $2, false)
+     ON CONFLICT ("key") DO UPDATE SET "loaded" = $1, "total" = $2, done = false`,
+    [loaded, total]
+  );
 }
 
-async function writeCheckpoint(cp) {
-  await fs.writeFile(CHECKPOINT_PATH, JSON.stringify(cp));
-}
-
-async function clearCheckpoint() {
-  try {
-    await fs.unlink(CHECKPOINT_PATH);
-  } catch {
-    /* ignore */
-  }
+async function markSeedDone(total) {
+  await query(
+    `INSERT INTO "SeedState" ("key","loaded","total","done")
+     VALUES ('progress', $1, $2, true)
+     ON CONFLICT ("key") DO UPDATE SET loaded = $1, total = $2, done = true`,
+    [total, total]
+  );
 }
 
 // Быстрый хеш данных, чтобы понять, что содержимое изменилось (не только count).
@@ -190,28 +185,35 @@ async function main() {
   const { count, maxId } = await getDbState();
   console.log(`🗄️  В БД: ${count} записей (MAX id=${maxId}); в data.json: ${total}`);
 
-  const cp = readCheckpoint();
+  // Проверяем DB checkpoint
+  const cpResult = await query(
+    'SELECT "loaded","total","done" FROM "SeedState" WHERE "key" = $1',
+    ['progress']
+  );
+  const cp = cpResult.rows[0] || null;
+
   const countMatches = count === total && maxId === expectedMaxId;
   const canResume =
     cp &&
     cp.dataHash === dataHash &&
-    cp.total === total &&
-    cp.nextIndex === count &&
-    maxId === cp.nextIndex - 1;
+    parseInt(cp.total) === total &&
+    parseInt(cp.loaded) === count &&
+    maxId === parseInt(cp.loaded) - 1 &&
+    !cp.done;
 
   let startIndex;
   if (canResume) {
-    startIndex = cp.nextIndex;
-    console.log(`♻️  Чекпоинт валиден (nextIndex=${cp.nextIndex}), продолжаю заливку...`);
+    startIndex = parseInt(cp.loaded);
+    console.log(`♻️  Чекпоинт валиден (loaded=${startIndex}), продолжаю заливку...`);
   } else if (!countMatches) {
     console.log('⚠️  Расхождение в количестве записей → ПОЛНАЯ ПЕРЕЗАПИСЬ (TRUNCATE)...');
     await query('TRUNCATE TABLE "Payment" RESTART IDENTITY');
-    await writeCheckpoint({ total, nextIndex: 0, dataHash });
+    await updateDbCheckpoint(0, total);
     startIndex = 0;
     console.log('🧹 Таблица очищена. Начинаю заливку с нуля.');
   } else {
     console.log('✅ Количество записей совпадает — база актуальна, заливка не нужна.');
-    await clearCheckpoint();
+    await markSeedDone(total);
     return;
   }
 
@@ -220,7 +222,7 @@ async function main() {
   for (let i = startIndex; i < total; i += BATCH_SIZE) {
     const chunk = jsonData.slice(i, i + BATCH_SIZE);
     await insertChunk(chunk);
-    await writeCheckpoint({ total, nextIndex: i + chunk.length, dataHash });
+    await updateDbCheckpoint(i + chunk.length, total);
 
     const batchNum = Math.floor(i / BATCH_SIZE);
     if (batchNum % 100 === 0 || i + BATCH_SIZE >= total) {
@@ -236,7 +238,7 @@ async function main() {
     throw new Error(`Количество не совпадает после заливки: ${final.count} != ${total}`);
   }
   await ensureSequence();
-  await clearCheckpoint();
+  await markSeedDone(total);
   const totalSec = Math.round((Date.now() - startedAt) / 1000);
   console.log(
     `🎉 Seed завершён: ${total} записей за ${Math.floor(totalSec / 60)}м ${totalSec % 60}с`
