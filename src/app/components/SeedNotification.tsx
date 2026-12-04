@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 
 interface SeedStatus {
@@ -10,46 +10,68 @@ interface SeedStatus {
 }
 
 export default function SeedNotification() {
-  const [status, setStatus] = useState<SeedStatus | null>(null);
-  const [prevLoaded, setPrevLoaded] = useState<number | null>(null);
+  const prevRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
 
   const fetchStatus = useCallback(async () => {
     try {
       const res = await fetch("/api/seed-status", {
         cache: "no-store",
       });
-      const data = await res.json();
-      setStatus(data);
+      const data: SeedStatus = await res.json();
 
-      if (data.seeding && data.loaded !== prevLoaded) {
-        setPrevLoaded(data.loaded ?? null);
-        const loaded = data.loaded ?? 0;
-        const total = data.total ?? 0;
-        const percent = total > 0 ? Math.round((loaded / total) * 100) : 0;
+      if (!data.loaded || !data.total) return;
 
-        toast.loading(
-          `⏳ Ведётся обновление базы. Загружено ${loaded} из ${total} записей (${percent}%)`,
+      // Если уже завершён — показываем success один раз
+      if (!data.seeding) {
+        toast.dismiss("seed-status");
+        toast.success(
+          `✅ База обновлена: загружено ${data.loaded} из ${data.total} записей`,
           {
-            id: "seed-updates",
+            id: "seed-status",
+            duration: 5000,
+          }
+        );
+        return;
+      }
+
+      // Seed идёт — обновляем loading один раз
+      if (prevRef.current === null) {
+        prevRef.current = data.loaded;
+        const percent = Math.round((data.loaded / data.total) * 100);
+        toast.loading(
+          `⏳ Обновление базы: ${data.loaded} из ${data.total} (${percent}%)`,
+          {
+            id: "seed-status",
             duration: Infinity,
-            description: `Обновление данных...`,
+          }
+        );
+      } else if (prevRef.current !== data.loaded) {
+        prevRef.current = data.loaded;
+        const percent = Math.round((data.loaded / data.total) * 100);
+        // Удаляем старый и создаём новый с тем же id
+        toast.dismiss("seed-status");
+        toast.loading(
+          `⏳ Обновление базы: ${data.loaded} из ${data.total} (${percent}%)`,
+          {
+            id: "seed-status",
+            duration: Infinity,
           }
         );
       }
-
-      if (!data.seeding && prevLoaded !== null) {
-        toast.dismiss("seed-updates");
-        setPrevLoaded(null);
-      }
     } catch {
-      // Ignore errors
+      // Ignore
     }
-  }, [prevLoaded]);
+  }, []);
 
   useEffect(() => {
+    // Защита от дублирования в Strict Mode
+    if (mountedRef.current) return;
+    mountedRef.current = true;
+
     fetchStatus();
 
-    const interval = setInterval(fetchStatus, 5000);
+    const interval = setInterval(fetchStatus, 3000);
     return () => clearInterval(interval);
   }, [fetchStatus]);
 
