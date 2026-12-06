@@ -111,9 +111,9 @@ async function updateDbCheckpoint(loaded, total) {
 
 async function markSeedDone(total) {
   await query(
-    `INSERT INTO "SeedState" ("key","loaded","total","done")
-     VALUES ('progress', $1, $2, true)
-     ON CONFLICT ("key") DO UPDATE SET loaded = $1, total = $2, done = true`,
+    `INSERT INTO "SeedState" ("key","loaded","total","done","updatedAt")
+     VALUES ('progress', $1, $2, true, NOW())
+     ON CONFLICT ("key") DO UPDATE SET loaded = $1, total = $2, done = true, updatedAt = NOW()`,
     [total, total]
   );
 }

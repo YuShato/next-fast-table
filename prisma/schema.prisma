@@ -17,9 +17,10 @@ model Payment {
 }
 
 model SeedState {
-  id     Int     @id @default(autoincrement())
-  key    String  @unique
-  loaded Int
-  total  Int
-  done   Boolean @default(false)
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  loaded    Int
+  total     Int
+  done      Boolean  @default(false)
+  updatedAt DateTime @default(now())
 }

@@ -12,6 +12,29 @@ function isDate(obj: any) {
   return obj instanceof Date && !isNaN(obj as any);
 }
 
+const MAX_RETRIES = 3;
+const RETRY_DELAY = 2000;
+
+function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function withRetry<T>(fn: () => Promise<T>, retries = MAX_RETRIES): Promise<T> {
+  let lastError: Error | undefined;
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fn();
+    } catch (e: any) {
+      lastError = e;
+      if (e.code && /^(23|22|42|26|0A|40)[0-9A-Z]{3}$/.test(e.code)) throw e;
+      if (i < retries - 1) {
+        await sleep(RETRY_DELAY * (i + 1));
+      }
+    }
+  }
+  throw lastError;
+}
+
 export async function onFetch(obj: FetchParams) {
   const pageSize = obj.pagination?.pageSize ?? 20;
   const pageIndex = obj.pagination?.pageIndex ?? 0;
@@ -21,7 +44,6 @@ export async function onFetch(obj: FetchParams) {
       return { [sort.id]: sort.desc ? "desc" : "asc" };
     }) || [];
 
-  // новое 15.10, полностью рабочий вариант
   const filters =
   obj.columnFilters?.map((filter) => {
     if (
@@ -53,22 +75,26 @@ export async function onFetch(obj: FetchParams) {
     }
   }) || [];
 
-  const allDataCount = await prisma.payment.count();
+  const allDataCount = await withRetry(() => prisma.payment.count());
 
-  const total = await prisma.payment.count({
-    where: {
-      AND: filters as any,
-    },
-  });
+  const total = await withRetry(() =>
+    prisma.payment.count({
+      where: {
+        AND: filters as any,
+      },
+    })
+  );
 
-  const payments = await prisma.payment.findMany({
-    take: pageSize,
-    skip: pageIndex * pageSize,
-    orderBy: sorting.length > 0 ? sorting : [{ id: "asc" }],
-    where: {
-      AND: filters as any,
-    },
-  });
+  const payments = await withRetry(() =>
+    prisma.payment.findMany({
+      take: pageSize,
+      skip: pageIndex * pageSize,
+      orderBy: sorting.length > 0 ? sorting : [{ id: "asc" }],
+      where: {
+        AND: filters as any,
+      },
+    })
+  );
 
   return {
     list: payments,
@@ -78,26 +104,32 @@ export async function onFetch(obj: FetchParams) {
 }
 
 export async function onCreate(data: CreateParams<Payment>) {
-  await prisma.payment.create({
-    data: data as any,
-  });
+  await withRetry(() =>
+    prisma.payment.create({
+      data: data as any,
+    })
+  );
 }
 
 export async function onDelete(data: DeleteParams<number>) {
-  await prisma.payment.deleteMany({
-    where: {
-      id: {
-        in: [data].flat().map((d) => d.id),
+  await withRetry(() =>
+    prisma.payment.deleteMany({
+      where: {
+        id: {
+          in: [data].flat().map((d) => d.id),
+        },
       },
-    },
-  });
+    })
+  );
 }
 
 export async function onUpdate(data: UpdateParams<Payment>) {
-  await prisma.payment.update({
-    where: {
-      id: data.id,
-    },
-    data: data as any,
-  });
+  await withRetry(() =>
+    prisma.payment.update({
+      where: {
+        id: data.id,
+      },
+      data: data as any,
+    })
+  );
 }

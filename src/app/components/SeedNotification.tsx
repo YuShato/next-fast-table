@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { toast } from "sonner";
 
 interface SeedStatus {
   seeding: boolean;
   loaded?: number;
   total?: number;
+  updatedAt?: string;
 }
-
-let running = false;
 
 export default function SeedNotification() {
   const prevRef = useRef<number | null>(null);
+  const [showing, setShowing] = useState(false);
+  const showingRef = useRef(false);
 
   const fetchStatus = useCallback(async () => {
-    if (running) return;
-    running = true;
+    if (showingRef.current) return;
+    showingRef.current = true;
 
     try {
       const res = await fetch("/api/seed-status", {
@@ -25,19 +26,43 @@ export default function SeedNotification() {
       const data: SeedStatus = await res.json();
 
       if (!data.loaded || !data.total) {
-        running = false;
+        showingRef.current = false;
         return;
       }
 
       if (!data.seeding) {
+        if (showing) {
+          showingRef.current = false;
+          return;
+        }
+
+        const loaded = data.loaded;
+        const total = data.total;
+        const updatedAt = data.updatedAt;
+
+        let dateStr = "";
+        if (updatedAt) {
+          const d = new Date(updatedAt);
+          dateStr = d.toLocaleDateString("ru-RU", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        }
+
         toast.success(
-          `✅ База обновлена: загружено ${data.loaded} из ${data.total} записей`,
+          dateStr
+            ? `Новые данные были добавлены ${dateStr}`
+            : `База обновлена: загружено ${loaded} из ${total} записей`,
           {
-            id: "seed-status",
-            duration: 5000,
+            id: "seed-complete",
+            duration: 20000,
           }
         );
-        running = false;
+
+        setShowing(true);
         return;
       }
 
@@ -47,7 +72,7 @@ export default function SeedNotification() {
         toast.loading(
           `⏳ Обновление базы: ${data.loaded} из ${data.total} (${percent}%)`,
           {
-            id: "seed-status",
+            id: "seed-progress",
             duration: Infinity,
           }
         );
@@ -55,15 +80,11 @@ export default function SeedNotification() {
     } catch {
       // Ignore
     } finally {
-      running = false;
+      showingRef.current = false;
     }
-  }, []);
+  }, [showing]);
 
   useEffect(() => {
-    // Защита от SSR + hydration дублирования
-    if ((globalThis as any).__seedNotified) return;
-    (globalThis as any).__seedNotified = true;
-
     fetchStatus();
     const interval = setInterval(fetchStatus, 3000);
     return () => clearInterval(interval);

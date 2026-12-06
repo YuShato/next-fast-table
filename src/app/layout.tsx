@@ -31,7 +31,7 @@ export default function Layout({ children }) {
               <RootLayout>
                 {children}
               </RootLayout>
-              <Toaster position="top-right" richColors />
+              <Toaster position="top-right" richColors closeButton />
             </Providers>
           </ChunkErrorBoundary>
         </body>
