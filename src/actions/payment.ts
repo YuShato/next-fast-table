@@ -75,17 +75,18 @@ export async function onFetch(obj: FetchParams) {
     }
   }) || [];
 
-  const allDataCount = await withRetry(() => prisma.payment.count());
+  const hasFilters = filters.length > 0;
 
-  const total = await withRetry(() =>
-    prisma.payment.count({
-      where: {
-        AND: filters as any,
-      },
-    })
-  );
-
-  const payments = await withRetry(() =>
+  // queries run in parallel; without filters the total equals the full count
+  const [allDataCount, filteredCount, payments] = await Promise.all([
+    prisma.payment.count(),
+    hasFilters
+      ? prisma.payment.count({
+          where: {
+            AND: filters as any,
+          },
+        })
+      : Promise.resolve(null),
     prisma.payment.findMany({
       take: pageSize,
       skip: pageIndex * pageSize,
@@ -93,8 +94,10 @@ export async function onFetch(obj: FetchParams) {
       where: {
         AND: filters as any,
       },
-    })
-  );
+    }),
+  ]);
+
+  const total = filteredCount ?? allDataCount;
 
   return {
     list: payments,

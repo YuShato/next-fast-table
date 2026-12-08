@@ -20,6 +20,7 @@ model SeedState {
   id         Int      @id @default(autoincrement())
   key        String   @unique
   batchIndex Int      @default(0)
+  loaded     Int      @default(0)
   total      Int
   done       Boolean  @default(false)
   updatedAt  DateTime @default(now())
