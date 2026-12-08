@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback, useState } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 
 interface SeedStatus {
@@ -12,13 +12,10 @@ interface SeedStatus {
 
 export default function SeedNotification() {
   const prevRef = useRef<number | null>(null);
-  const [showing, setShowing] = useState(false);
-  const showingRef = useRef(false);
+  const lastSeedingRef = useRef<boolean | null>(null);
+  const notifiedRef = useRef(false);
 
   const fetchStatus = useCallback(async () => {
-    if (showingRef.current) return;
-    showingRef.current = true;
-
     try {
       const res = await fetch("/api/seed-status", {
         cache: "no-store",
@@ -26,15 +23,14 @@ export default function SeedNotification() {
       const data: SeedStatus = await res.json();
 
       if (!data.loaded || !data.total) {
-        showingRef.current = false;
         return;
       }
 
-      if (!data.seeding) {
-        if (showing) {
-          showingRef.current = false;
-          return;
-        }
+      const isSeeding = data.seeding;
+
+      // Если статус изменился с seeding на !seeding — показываем уведомление
+      if (lastSeedingRef.current === true && !isSeeding && !notifiedRef.current) {
+        notifiedRef.current = true;
 
         const loaded = data.loaded;
         const total = data.total;
@@ -59,30 +55,36 @@ export default function SeedNotification() {
           {
             id: "seed-complete",
             duration: 5000,
-          }
-        );
-
-        setShowing(true);
-        return;
-      }
-
-      const percent = Math.round((data.loaded / data.total) * 100);
-      if (prevRef.current !== data.loaded) {
-        prevRef.current = data.loaded;
-        toast.loading(
-          `⏳ Обновление базы: ${data.loaded} из ${data.total} (${percent}%)`,
-          {
-            id: "seed-progress",
-            duration: 10000,
+            classNames: {
+              toast: "seed-toast",
+            },
           }
         );
       }
+
+      // Прогресс обновления
+      if (isSeeding) {
+        const percent = Math.round((data.loaded / data.total) * 100);
+        if (prevRef.current !== data.loaded) {
+          prevRef.current = data.loaded;
+          toast.loading(
+            `⏳ Обновление базы: ${data.loaded} из ${data.total} (${percent}%)`,
+            {
+              id: "seed-progress",
+              duration: 10000,
+            }
+          );
+        }
+      } else {
+        // Убираем loading после завершения
+        toast.dismiss("seed-progress");
+      }
+
+      lastSeedingRef.current = isSeeding;
     } catch {
       // Ignore
-    } finally {
-      showingRef.current = false;
     }
-  }, [showing]);
+  }, []);
 
   useEffect(() => {
     fetchStatus();
