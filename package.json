@@ -8,6 +8,7 @@
 		"start": "next start",
 		"lint": "eslint . --ext .ts,.tsx -c .eslintrc.json --fix",
 		"seed": "prisma db seed",
+		"seed:update": "node prisma/seed-update.js",
 		"db:push": "node prisma/db-push.js",
 		"postinstall": "prisma generate"
 	},
@@ -15,6 +16,7 @@
 		"seed": "node prisma/seed.js"
 	},
 	"dependencies": {
+		"@neondatabase/serverless": "^1.2.2",
 		"@nextui-org/react": "^2.4.5",
 		"@prisma/adapter-neon": "^7.9.0",
 		"@prisma/adapter-pg": "^7.3.0",
@@ -24,6 +26,7 @@
 		"@tanstack/react-query": "^5.56.2",
 		"@tanstack/react-table": "^8.20.5",
 		"@types/nodemailer": "^6.4.16",
+		"async-retry": "^1.3.3",
 		"chokidar": "^5.0.0",
 		"dotenv": "^17.2.3",
 		"fs": "^0.0.1-security",
