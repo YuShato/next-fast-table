@@ -9,6 +9,7 @@
 		"lint": "eslint . --ext .ts,.tsx -c .eslintrc.json --fix",
 		"seed": "prisma db seed",
 		"seed:update": "node prisma/seed-update.js",
+		"remove-dupes": "node prisma/remove-dupes.js",
 		"db:push": "node prisma/db-push.js",
 		"postinstall": "prisma generate"
 	},

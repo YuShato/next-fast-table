@@ -58,7 +58,7 @@ export default function SeedNotification() {
             : `База обновлена: загружено ${loaded} из ${total} записей`,
           {
             id: "seed-complete",
-            duration: 20000,
+            duration: 5000,
           }
         );
 
@@ -73,7 +73,7 @@ export default function SeedNotification() {
           `⏳ Обновление базы: ${data.loaded} из ${data.total} (${percent}%)`,
           {
             id: "seed-progress",
-            duration: Infinity,
+            duration: 10000,
           }
         );
       }
