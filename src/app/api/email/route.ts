@@ -1,3 +1,4 @@
+import { error } from 'console';
 import { type NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import Mail from 'nodemailer/lib/mailer';
@@ -38,6 +39,6 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ message: 'Заявка успешно отправлена' });
       } catch (err) {
         console.error(err);
-        return NextResponse.json({ error: 'Ошибка при отправке заявки' }, { status: 500 });
+        return NextResponse.json({ error: 'Ошибка при отправке заявки', err }, { status: 500 });
       }
 }
