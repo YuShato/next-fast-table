@@ -903,3 +903,8 @@ header {
     padding: 6px;
     row-gap: 1px;
 }
+
+/* Seed notification */
+.seed-toast {
+    padding: 8px 16px !important;
+}
